@@ -122,8 +122,15 @@ LOGIN_URL = 'login'
 LOGIN_REDIRECT_URL = 'home'
 LOGOUT_REDIRECT_URL = 'home'
 
-# Domain used by django.contrib.sites (set to your production domain)
-SITE_DOMAIN = os.environ.get('SITE_DOMAIN', 'collabstudy-rwqj.onrender.com')
+# Domain used by django.contrib.sites (migration 0003 writes it to the Site
+# row). On Render, RENDER_EXTERNAL_HOSTNAME is injected automatically and always
+# matches the service's real hostname, so redeploying under a new service URL
+# needs no code change. SITE_DOMAIN overrides it (e.g. a custom domain).
+SITE_DOMAIN = (
+    os.environ.get('SITE_DOMAIN')
+    or os.environ.get('RENDER_EXTERNAL_HOSTNAME')
+    or 'localhost:8000'
+)
 
 # --- Social-only authentication (Google & GitHub, no passwords) ---
 ACCOUNT_LOGIN_METHODS = {'email'}
