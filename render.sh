@@ -37,6 +37,11 @@ PY
 
 python manage.py migrate --noinput
 
+# Migration 0003 seeds django.contrib.sites once; this re-points it at the
+# hostname this service is actually serving (RENDER_EXTERNAL_HOSTNAME), which
+# matters when an existing database is reused by a new service URL.
+python manage.py sync_site_domain
+
 exec gunicorn studybudd.wsgi:application \
   --workers 2 \
   --worker-class gthread \

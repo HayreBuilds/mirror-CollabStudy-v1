@@ -9,6 +9,7 @@ Production-ready configuration:
 """
 
 import os
+import re
 from pathlib import Path
 
 import dj_database_url
@@ -214,8 +215,29 @@ MEDIA_ROOT = BASE_DIR / 'static/images'
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 # CORS
+# django-cors-headers only does exact-string matching in CORS_ALLOWED_ORIGINS —
+# a wildcard entry like "https://*.onrender.com" passes Django's system checks
+# but silently matches nothing. Wildcard entries are therefore translated into
+# anchored patterns for CORS_ALLOWED_ORIGIN_REGEXES, which is the setting that
+# does support them. "*" stands for any run of characters except "/", so a
+# pattern can never spill past the origin's host into a path.
 CORS_ALLOW_ALL_ORIGINS = False
-CORS_ALLOWED_ORIGINS = env_list('CORS_ALLOWED_ORIGINS', 'http://localhost:8000,http://127.0.0.1:8000')
+
+
+def cors_origins(origins: list) -> tuple:
+    """Split configured origins into exact matches and wildcard regexes."""
+    exact, regexes = [], []
+    for origin in origins:
+        if '*' in origin:
+            regexes.append('^' + re.escape(origin).replace(r'\*', r'[^/]*') + '$')
+        else:
+            exact.append(origin)
+    return exact, regexes
+
+
+CORS_ALLOWED_ORIGINS, CORS_ALLOWED_ORIGIN_REGEXES = cors_origins(
+    env_list('CORS_ALLOWED_ORIGINS', 'http://localhost:8000,http://127.0.0.1:8000')
+)
 
 # CSRF trusted origins (set to your HTTPS domain in production)
 CSRF_TRUSTED_ORIGINS = env_list('CSRF_TRUSTED_ORIGINS')
